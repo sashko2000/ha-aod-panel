@@ -1,0 +1,85 @@
+# Example dashboard for HA AOD Panel (Settings → Dashboards → Add → Raw configuration editor).
+# One sections view; the app reads the first view (or the one named in its settings).
+views:
+  - title: AOD
+    path: aod
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          # Ring with the house battery; next to it the charger power and a word chosen by its sign:
+          # name = "<entity>|<word when positive>|<word when negative>|<word near zero>"
+          - type: gauge
+            entity: sensor.house_battery_soc
+            name: sensor.house_battery_power|charging|discharging|idle
+            min: 0
+            max: 100
+            severity: { red: 0, yellow: 25, green: 50 }
+          # Ring with the water level; next to it the litres (name = an entity shows its value)
+          - type: gauge
+            entity: sensor.water_level
+            name: sensor.water_volume
+            min: 0
+            max: 100
+            severity: { red: 0, yellow: 15, green: 30 }
+          # Two tiles side by side (columns <= 6)
+          - type: tile
+            entity: sensor.cabin_temperature
+            name: Cabin
+            icon: mdi:home-outline
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: weather.home
+            name: Outside
+            icon: mdi:pine-tree
+            state_content: temperature
+            grid_options: { columns: 6 }
+          - type: heading
+            heading: Devices
+            heading_style: subtitle
+          # One thin bar per battery; sensor.battery_state_* of the same device marks charging
+          - type: entities
+            entities:
+              - { entity: sensor.battery_level_tablet, name: Tablet }
+              - { entity: sensor.battery_level_phone, name: Phone }
+              - { entity: sensor.battery_level_watch, name: Watch }
+          # Any text rendered by Home Assistant (Jinja)
+          - type: markdown
+            content: "Heater {{ states('sensor.heater_state') }}"
+
+# The same panel with HA AOD Cards (https://github.com/sashko2000/ha-aod-cards) installed:
+# every option is a field in the visual editor.
+#          - type: custom:aod-ring
+#            entity: sensor.house_battery_soc
+#            side_entity: sensor.house_battery_power
+#            side_unit: W
+#            word_positive: charging
+#            word_negative: discharging
+#            word_zero: idle
+#            thresholds: [{ from: 0, color: red }, { from: 25, color: amber }, { from: 50, color: green }]
+#          - type: custom:aod-ring
+#            entity: sensor.water_level
+#            side_entity: sensor.water_volume
+#            side_unit: L
+#            thresholds: [{ from: 0, color: red }, { from: 15, color: amber }, { from: 30, color: blue }]
+#          - type: custom:aod-divider
+#          - type: custom:aod-value
+#            entity: sensor.cabin_temperature
+#            name: Cabin
+#            icon: mdi:home-outline
+#            grid_options: { columns: 6 }
+#          - type: custom:aod-value
+#            entity: weather.home
+#            attribute: temperature
+#            unit: °C
+#            name: Outside
+#            icon: mdi:pine-tree
+#            grid_options: { columns: 6 }
+#          - type: custom:aod-bars
+#            title: Devices
+#            low: 15
+#            warn: 40
+#            entities:
+#              - { entity: sensor.battery_level_tablet, name: Tablet }
+#              - { entity: sensor.battery_level_phone, name: Phone, state_entity: sensor.battery_state_phone }

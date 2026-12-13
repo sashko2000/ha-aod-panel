@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="acc_desc">Shows a Home Assistant dashboard on top of the Always On Display. Does not read the screen and does not perform actions.</string>
+  <string name="service_label">HA AOD Panel</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="acc_desc">Показывает дашборд Home Assistant поверх Always On Display. Не читает содержимое экрана и ничего не нажимает.</string>
+  <string name="service_label">HA AOD Panel</string>
+</resources>
