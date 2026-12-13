@@ -6,3 +6,7 @@ obj/
 *.aab
 *.png
 aodlog*.txt
+release/
+*.jks
+*.keystore
+*.slnx

@@ -28,6 +28,16 @@
     <NoWarn>$(NoWarn);CA1416;CA1422;CS0618</NoWarn>
   </PropertyGroup>
 
+  <!-- Release signing: the keystore and its passwords come from environment variables (see aod-release.bat),
+       nothing secret is stored in the project. Without them a Release build is signed with the debug key. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(AOD_KEYSTORE)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(AOD_KEYSTORE)</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>$(AOD_KEY_ALIAS)</AndroidSigningKeyAlias>
+    <AndroidSigningKeyPass>$(AOD_KEY_PASS)</AndroidSigningKeyPass>
+    <AndroidSigningStorePass>$(AOD_STORE_PASS)</AndroidSigningStorePass>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
   </ItemGroup>

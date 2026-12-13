@@ -62,7 +62,14 @@ Checks: `aod-preview.bat` shows the panel for 10 s with the screen on and saves 
 `aod-shot.bat` locks the phone, waits for the AOD refresh and saves a screenshot of the real AOD.
 Logs: `adb logcat -s HaAodPanel`, or the bottom of the app's settings page.
 
-A Release APK that installs without a computer: `dotnet publish -c Release -f net10.0-android`.
+## Release build
+
+1. Once: `aod-keygen.bat C:\keys\ha-aod-panel.jks` creates the signing key (keep the file and the password outside
+   the repository and back them up; updates must be signed with the same key).
+2. `aod-release.bat C:\keys\ha-aod-panel.jks` asks for the password and builds `release\*-Signed.apk` (GitHub
+   release, installs without a computer) and `release\*-Signed.aab` (Google Play).
+
+The password is read into the environment of that window only; the project file holds no secrets.
 
 ## Settings in the app
 
