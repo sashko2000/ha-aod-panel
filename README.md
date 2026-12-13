@@ -1,7 +1,12 @@
 # HA AOD Panel
 
+[![Release](https://img.shields.io/github/v/release/sashko2000/ha-aod-panel)](https://github.com/sashko2000/ha-aod-panel/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Shows a Home Assistant dashboard on top of Samsung's Always On Display. The layout is an ordinary
 Lovelace dashboard that you edit in the Home Assistant UI; the phone only draws it.
+
+<img src="docs/aod.png" width="300" alt="The panel on the Always On Display under the system clock">
 
 Tested on a Galaxy Z Flip 4 (One UI 8.0, Android 16), inner screen, standing on a charger as a
 small status panel. The system AOD keeps working: its clock, its burn-in shifting and its
@@ -40,7 +45,25 @@ icons become a dot. Colors in `severity`: red, yellow/amber/orange, green, blue.
 
 See `examples/dashboard-aod.yaml`.
 
-## Install
+## Install from the APK
+
+1. Download `io.github.sashko2000.haaodpanel-Signed.apk` from the
+   [latest release](https://github.com/sashko2000/ha-aod-panel/releases/latest) on the phone and open it; allow
+   installs from the browser when asked.
+2. In Home Assistant create a dashboard (Settings → Dashboards → Add dashboard → New dashboard from scratch),
+   give it the url `dashboard-aod`, open its raw configuration editor (⋮ → Raw configuration editor), paste
+   `examples/dashboard-aod.yaml` and replace the entities with yours. Optional: install
+   [HA AOD Cards](https://github.com/sashko2000/ha-aod-cards) for a visual editor with units, colors and words.
+3. Create a long-lived access token: click your user name at the bottom left → Security → Long-lived access
+   tokens → Create.
+4. Open the app, type the Home Assistant address (for example `http://192.168.1.10:8123`) and the token, Save.
+5. Tap "Accessibility → HA AOD Panel", find **HA AOD Panel** under installed apps and turn it on. Android 13+
+   first refuses this for sideloaded apps: open the app's info page (long-press its icon → ⓘ), tap ⋮ at the
+   top right → **Allow restricted settings**, then try again.
+6. The status line in the app should read "Service running, HA connected, N blocks". Turn on Always On
+   Display in the phone's settings ("Show always") and lock the phone.
+
+## Build from source
 
 Requirements: .NET 10 SDK with the `maui-android` workload (or Visual Studio with the .NET MAUI
 workload), Android SDK with `adb`, a phone with wireless debugging enabled.

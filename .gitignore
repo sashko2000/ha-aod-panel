@@ -4,7 +4,7 @@ obj/
 *.user
 *.apk
 *.aab
-*.png
+/*.png
 aodlog*.txt
 release/
 *.jks
