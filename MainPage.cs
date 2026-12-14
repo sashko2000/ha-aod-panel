@@ -22,6 +22,7 @@ namespace HaAodPanel
         readonly Entry bottom = new Entry { Keyboard = Keyboard.Numeric, TextColor = Colors.White, WidthRequest = 70 };
         readonly Entry scale = new Entry { Keyboard = Keyboard.Numeric, TextColor = Colors.White, WidthRequest = 70 };
         readonly Switch night = new Switch();
+        readonly Switch followClock = new Switch();
         readonly Entry nightFrom = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 70, TextColor = Colors.White };
         readonly Entry nightTo = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 70, TextColor = Colors.White };
         readonly Label log = new Label { FontSize = 12, TextColor = Colors.Gray };
@@ -50,6 +51,7 @@ namespace HaAodPanel
             s.Add(new HorizontalStackLayout { Spacing = 8, Children = { top, Note("%"), Note("–"), bottom, Note("%") } });
             s.Add(Note(Strings.ScaleHint));
             s.Add(scale);
+            s.Add(Row(Strings.FollowClock, followClock));
             s.Add(Row(Strings.HideAtNight, night));
             s.Add(new HorizontalStackLayout
             {
@@ -93,6 +95,7 @@ namespace HaAodPanel
             bottom.Text = Config.PanelBottomPct.ToString();
             scale.Text = Config.Scale.ToString();
             night.IsToggled = Config.NightEnabled;
+            followClock.IsToggled = Config.FollowClock;
             nightFrom.Text = Config.NightFrom.ToString();
             nightTo.Text = Config.NightTo.ToString();
         }
@@ -109,6 +112,7 @@ namespace HaAodPanel
             if (int.TryParse(bottom.Text, out var b)) Config.PanelBottomPct = b;
             if (int.TryParse(scale.Text, out var sc)) Config.Scale = sc;
             Config.NightEnabled = night.IsToggled;
+            Config.FollowClock = followClock.IsToggled;
             if (int.TryParse(nightFrom.Text, out var f)) Config.NightFrom = f;
             if (int.TryParse(nightTo.Text, out var n)) Config.NightTo = n;
             PanelLog.Write("Settings saved");

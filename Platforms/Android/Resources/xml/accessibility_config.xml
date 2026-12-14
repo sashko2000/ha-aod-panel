@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The service needs no events and no window content: it only holds the overlay window. -->
+<!-- No events and no window content. canTakeScreenshot: once a minute the service looks where the
+     system AOD clock is (it wanders to protect the OLED) and keeps the panel below it. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/acc_desc"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault"
     android:canRetrieveWindowContent="false"
+    android:canTakeScreenshot="true"
     android:notificationTimeout="1000" />

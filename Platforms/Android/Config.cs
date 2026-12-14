@@ -37,6 +37,8 @@ namespace HaAodPanel.Droid
         public static int Scale { get => P.GetInt("scale", 100); set => PutInt("scale", Math.Clamp(value, 50, 150)); }
 
         // Night: panel hidden, only the system AOD clock stays
+        // Follow the system AOD clock: screenshot once a minute, keep the panel below the clock
+        public static bool FollowClock { get => P.GetBoolean("follow_clock", true); set => PutBool("follow_clock", value); }
         public static bool NightEnabled { get => P.GetBoolean("night", false); set => PutBool("night", value); }
         public static int NightFrom { get => P.GetInt("night_from", 23); set => PutInt("night_from", Math.Clamp(value, 0, 23)); }
         public static int NightTo { get => P.GetInt("night_to", 7); set => PutInt("night_to", Math.Clamp(value, 0, 23)); }

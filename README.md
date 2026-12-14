@@ -23,6 +23,10 @@ Data comes over the Home Assistant WebSocket API: the dashboard config (`lovelac
 subscription to the entities the dashboard uses, and a `lovelace_updated` subscription so that an
 edit in the dashboard editor shows up on the phone within a minute.
 
+The One UI clock slowly wanders over the AOD to protect the OLED (hundreds of pixels over a day).
+Once a minute the service takes a screenshot through the accessibility API (`canTakeScreenshot`),
+finds the bottom edge of the clock and moves the panel so it stays 60 px below it.
+
 ## Supported cards
 
 | Card | On the AOD |
@@ -97,7 +101,8 @@ The password is read into the environment of that window only; the project file 
 ## Settings in the app
 
 Address and token, dashboard url path and view path, show on AOD, brightness, panel top and bottom
-(% of screen height, so the AOD clock stays free), scale, hide at night (from / to, hours).
+(% of screen height), "stay below the AOD clock" (on by default; then "panel top" only applies until the
+clock has been found), scale, hide at night (from / to, hours).
 Interface in English and Russian (follows the system language).
 
 ## Burn-in and power
@@ -112,7 +117,8 @@ effect, so the extra consumption is a fraction of a watt.
 - The AOD shows a new frame only when it refreshes itself (once a minute on One UI), so the panel is
   up to a minute behind Home Assistant.
 - One UI only: other vendors' AOD may not composite accessibility overlays at all.
-- Where the AOD clock ends differs by phone and clock style; adjust "panel top" in the app.
+- The clock is found by brightness (the lowest bright band in the upper 60 % of the screen), so an AOD
+  wallpaper or a GIF clock can confuse it: turn "stay below the AOD clock" off and set "panel top" by hand.
 
 ## License
 
@@ -122,6 +128,7 @@ MIT.
 
 - 3.0 (2026-12-13): layout from a Lovelace dashboard; built-in cards gauge, tile, entities, heading, markdown.
 - 3.1 (2026-12-13): HA AOD Cards support (custom:aod-*): units, decimals, color thresholds, bar thresholds.
+- 3.2 (2026-12-14): the panel follows the wandering One UI clock (accessibility screenshot once a minute).
 
 ## Support
 
