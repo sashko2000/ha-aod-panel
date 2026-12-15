@@ -14,8 +14,8 @@
 
     <ApplicationTitle>HA AOD Panel</ApplicationTitle>
     <ApplicationId>io.github.sashko2000.haaodpanel</ApplicationId>
-    <ApplicationDisplayVersion>3.2</ApplicationDisplayVersion>
-    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>3.3</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
     <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
 
     <AndroidPackageFormat>apk</AndroidPackageFormat>

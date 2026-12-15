@@ -129,6 +129,8 @@ MIT.
 - 3.0 (2026-12-13): layout from a Lovelace dashboard; built-in cards gauge, tile, entities, heading, markdown.
 - 3.1 (2026-12-13): HA AOD Cards support (custom:aod-*): units, decimals, color thresholds, bar thresholds.
 - 3.2 (2026-12-14): the panel follows the wandering One UI clock (accessibility screenshot once a minute).
+- 3.3 (2026-12-15): clock tracking recovers if a screenshot never answers (after a reboot); no false
+  "Subscription not found" error after a reconnect.
 
 ## Support
 

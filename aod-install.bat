@@ -4,11 +4,21 @@ rem (Android turns the service off after every reinstall). Usage: aod-install.ba
 set PATH=%PATH%;C:\Program Files (x86)\Android\android-sdk\platform-tools;%LOCALAPPDATA%\Android\Sdk\platform-tools
 if not "%~1"=="" set ANDROID_SERIAL=%~1
 set PKG=io.github.sashko2000.haaodpanel
-rem Wireless debugging drops after sleep: reconnect by the phone's mDNS name when no device is online.
-rem Put "set AOD_DEVICE=IP:port" or the adb-...._adb-tls-connect._tcp name into aod-local.bat (not committed).
+rem Wireless debugging drops after sleep. adb usually finds the phone again by mDNS within seconds;
+rem otherwise it asks for IP:port (or just the port: the IP is taken from AOD_HOST in aod-local.bat).
+set AOD_HOST=
 if exist "%~dp0aod-local.bat" call "%~dp0aod-local.bat"
-if not "%AOD_DEVICE%"=="" adb devices | findstr /r "device$" >nul || adb connect %AOD_DEVICE%
-adb devices | findstr /r "device$" >nul || (echo No device: enable Wireless debugging on the phone, then adb connect IP:port & exit /b 1)
+for /l %%i in (1,1,5) do (
+  adb devices | findstr /r "device$" >nul && goto :build
+  timeout /t 2 /nobreak >nul
+)
+echo No device. On the phone: Developer options - Wireless debugging - IP address and port.
+set /p AOD_IP=IP:port (or port): 
+if "%AOD_IP%"=="" exit /b 1
+echo %AOD_IP% | findstr ":" >nul || set AOD_IP=%AOD_HOST%:%AOD_IP%
+adb connect %AOD_IP%
+adb devices | findstr /r "device$" >nul || (echo Still no device. & exit /b 1)
+:build
 
 dotnet build -t:Run -c Debug -f net10.0-android
 if errorlevel 1 exit /b 1

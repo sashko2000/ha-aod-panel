@@ -112,7 +112,8 @@ namespace HaAodPanel.Droid
             }
 
             nextId = 1;
-            lock (gate) { states.Clear(); templateIds.Clear(); }
+            entitiesSubId = 0;          // subscription ids belong to the previous connection
+            lock (gate) { states.Clear(); templateIds.Clear(); unsubscribeIds.Clear(); }
             Connected = true;
             LastError = "";
             PanelLog.Write("HA: connected");
@@ -143,6 +144,15 @@ namespace HaAodPanel.Droid
         }
 
         int dashboardRequestId, entitiesSubId;
+        readonly HashSet<int> unsubscribeIds = new HashSet<int>();
+
+        // An unsubscribe that HA does not know about is not an error worth showing
+        Task Unsubscribe(int subscription, CancellationToken ct)
+        {
+            var id = nextId++;
+            lock (gate) unsubscribeIds.Add(id);
+            return Send("{\"id\":" + id + ",\"type\":\"unsubscribe_events\",\"subscription\":" + subscription + "}", ct);
+        }
 
         async Task LoadDashboard(CancellationToken ct)
         {
@@ -161,7 +171,7 @@ namespace HaAodPanel.Droid
 
             // (re)subscribe to the entities of this layout
             if (entitiesSubId != 0)
-                await Send("{\"id\":" + (nextId++) + ",\"type\":\"unsubscribe_events\",\"subscription\":" + entitiesSubId + "}", ct);
+                await Unsubscribe(entitiesSubId, ct);
             entitiesSubId = nextId++;
             var ids = new StringBuilder();
             foreach (var e in layout.Entities)
@@ -175,7 +185,7 @@ namespace HaAodPanel.Droid
             List<int> old;
             lock (gate) { old = new List<int>(templateIds.Keys); templateIds.Clear(); }
             foreach (var id in old)
-                await Send("{\"id\":" + (nextId++) + ",\"type\":\"unsubscribe_events\",\"subscription\":" + id + "}", ct);
+                await Unsubscribe(id, ct);
             for (var i = 0; i < layout.Blocks.Count; i++)
             {
                 if (layout.Blocks[i] is TextBlock tb && tb.Template != null)
@@ -215,6 +225,9 @@ namespace HaAodPanel.Droid
 
             if (type == "result")
             {
+                bool isUnsub;
+                lock (gate) isUnsub = unsubscribeIds.Remove(id);
+                if (isUnsub) return;
                 if (root.TryGetProperty("success", out var s) && s.ValueKind == JsonValueKind.False)
                 {
                     var err = root.TryGetProperty("error", out var e) ? e.ToString() : "error";

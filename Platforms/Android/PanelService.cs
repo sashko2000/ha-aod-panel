@@ -41,6 +41,9 @@ namespace HaAodPanel.Droid
         float dx, dy;
         int clockBottom = -1;    // last measured bottom edge of the AOD clock (px), -1 = unknown
         bool shotBusy;
+        DateTime shotStarted;
+        int shotSkips;
+        bool clockLost;
         int minuteGen;
         DateTime lastDraw;
         bool drawQueued;
@@ -211,9 +214,21 @@ namespace HaAodPanel.Droid
         // find the lowest bright band in the upper part of the screen, keep the panel below it.
         void MeasureClockThen(System.Action then)
         {
+            // A screenshot callback that never comes must not stop the tracking for good
+            if (shotBusy && (DateTime.Now - shotStarted).TotalSeconds > 20)
+            {
+                PanelLog.Write("clock: screenshot did not answer, retrying");
+                shotBusy = false;
+            }
             if (!Config.FollowClock || shotBusy || Build.VERSION.SdkInt < BuildVersionCodes.R || !ShouldShow() || PreviewActive)
-            { then(); return; }
+            {
+                if (Config.FollowClock && displayState != StateOn && ++shotSkips % 10 == 1)
+                    PanelLog.Write($"clock: skipped (busy={shotBusy} show={ShouldShow()} display={displayState})");
+                then(); return;
+            }
+            shotSkips = 0;
             shotBusy = true;
+            shotStarted = DateTime.Now;
             try
             {
                 ClearFrame();
@@ -275,7 +290,13 @@ namespace HaAodPanel.Droid
                 }
                 if (bandTop >= 0 && bandBottom - bandTop >= 4 && bandTop >= minTop) bottom = bandBottom;
                 int newBottom = bottom < 0 ? -1 : (int)((bottom + 1) * k);
-                if (newBottom < 0) return;                 // clock not found: keep the last position
+                if (newBottom < 0)                         // clock not found: keep the last position
+                {
+                    if (!clockLost) PanelLog.Write("clock: not found on the screenshot");
+                    clockLost = true;
+                    return;
+                }
+                clockLost = false;
                 if (clockBottom >= 0 && Math.Abs(newBottom - clockBottom) < 20) return;   // One UI jitters the clock by a few px
                 clockBottom = newBottom;
                 PanelLog.Write($"clock: bottom={newBottom} panel top={WindowTop} height={WindowHeight}");
