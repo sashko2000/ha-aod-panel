@@ -271,24 +271,42 @@ namespace HaAodPanel.Droid
                 float k = (float)screenH / H;
                 int limit = (int)(H * 0.62f);           // the clock never goes below ~60 % of the screen
                 int minTop = (int)(190 / k);           // skip the status icons at the very top
-                int bottom = -1, bandTop = -1, bandBottom = -1;
+                // Row brightness = brightest pixel of the row. The AOD dims in the dark, so the
+                // threshold is relative to the brightest row in the search area.
+                var rowLum = new int[limit];
+                int maxLum = 0;
                 for (int y = 0; y < limit; y++)
                 {
-                    bool bright = false;
+                    int m = 0;
                     for (int x = 0; x < W; x++)
                     {
                         int p = px[y * W + x];
                         int lum = (((p >> 16) & 255) * 3 + ((p >> 8) & 255) * 6 + (p & 255)) / 10;
-                        if (lum > 110) { bright = true; break; }
+                        if (lum > m) m = lum;
                     }
-                    if (bright) { if (bandTop < 0) bandTop = y; bandBottom = y; }
-                    else if (bandTop >= 0 && y - bandBottom > 3)
-                    {
-                        if (bandBottom - bandTop >= 4 && bandTop >= minTop) bottom = bandBottom;
-                        bandTop = -1;
-                    }
+                    rowLum[y] = m;
+                    if (y >= minTop && m > maxLum) maxLum = m;
                 }
-                if (bandTop >= 0 && bandBottom - bandTop >= 4 && bandTop >= minTop) bottom = bandBottom;
+                int thr = Math.Max(25, maxLum / 2);
+                int bottom = -1, bandTop = -1, bandBottom = -1;
+                var bands = new System.Text.StringBuilder();
+                void CloseBand()
+                {
+                    if (bandBottom - bandTop >= 4 && bandTop >= minTop)
+                    {
+                        bottom = bandBottom;
+                        bands.Append($" {(int)(bandTop * k)}-{(int)((bandBottom + 1) * k)}");
+                    }
+                    bandTop = -1;
+                }
+                for (int y = 0; y < limit; y++)
+                {
+                    if (rowLum[y] >= thr) { if (bandTop < 0) bandTop = y; bandBottom = y; }
+                    else if (bandTop >= 0 && y - bandBottom > 3) CloseBand();
+                }
+                if (bandTop >= 0) CloseBand();
+                // Diagnostics to logcat only (aod-shot.bat pulls it), not to the in-app log
+                global::Android.Util.Log.Info("HaAodPanel", $"clock scan: max={maxLum} thr={thr} bands:{bands}");
                 int newBottom = bottom < 0 ? -1 : (int)((bottom + 1) * k);
                 if (newBottom < 0)                         // clock not found: keep the last position
                 {

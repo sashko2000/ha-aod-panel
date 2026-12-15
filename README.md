@@ -119,6 +119,8 @@ effect, so the extra consumption is a fraction of a watt.
 - One UI only: other vendors' AOD may not composite accessibility overlays at all.
 - The clock is found by brightness (the lowest bright band in the upper 60 % of the screen), so an AOD
   wallpaper or a GIF clock can confuse it: turn "stay below the AOD clock" off and set "panel top" by hand.
+- One UI moves the clock by up to a few hundred pixels about every 10 minutes. The panel follows on the
+  next AOD refresh, so for up to a minute after such a jump the clock may sit where the panel was.
 
 ## License
 
@@ -129,8 +131,8 @@ MIT.
 - 3.0 (2026-12-13): layout from a Lovelace dashboard; built-in cards gauge, tile, entities, heading, markdown.
 - 3.1 (2026-12-13): HA AOD Cards support (custom:aod-*): units, decimals, color thresholds, bar thresholds.
 - 3.2 (2026-12-14): the panel follows the wandering One UI clock (accessibility screenshot once a minute).
-- 3.3 (2026-12-15): clock tracking recovers if a screenshot never answers (after a reboot); no false
-  "Subscription not found" error after a reconnect.
+- 3.3 (2026-12-15): clock tracking recovers if a screenshot never answers (after a reboot), brightness
+  threshold relative to the AOD brightness; no false "Subscription not found" error after a reconnect.
 
 ## Support
 
