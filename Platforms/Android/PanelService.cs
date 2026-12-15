@@ -24,7 +24,7 @@ namespace HaAodPanel.Droid
     {
         public static PanelService Instance { get; private set; }
 
-        const int StateOff = 1, StateOn = 2;
+        const int StateOff = 1, StateOn = 2, StateDoze = 3, StateDozeSuspend = 4;
 
         IWindowManager wm;
         DisplayManager dm;
@@ -44,6 +44,9 @@ namespace HaAodPanel.Droid
         DateTime shotStarted;
         int shotSkips;
         bool clockLost;
+        bool windowShotFailed;
+        DateTime windowShotBlockedUntil;
+        string scanKind = "";
         int minuteGen;
         DateTime lastDraw;
         bool drawQueued;
@@ -179,6 +182,10 @@ namespace HaAodPanel.Droid
             var was = displayState;
             displayState = s;
             if (s == StateOn || was == StateOn || was == StateOff) Redraw(s == StateOn ? "screen on" : "screen off");
+            // The AOD has just woken up to redraw its clock (once a minute, ~0.5 s): if the clock jumped,
+            // move the panel within the same refresh. Only with a screenshot of the AOD window alone.
+            else if (s == StateDoze && was == StateDozeSuspend && Config.FollowClock)
+                handler.PostDelayed(() => MeasureClockThen(() => Redraw("refresh"), atRefresh: true), 60);
         }
 
         void OnData()
@@ -212,7 +219,28 @@ namespace HaAodPanel.Droid
         // The One UI AOD clock slowly wanders to protect the OLED and is not exposed as a view, so
         // the only way to know where it is: clear our frame, take a screenshot (accessibility API),
         // find the lowest bright band in the upper part of the screen, keep the panel below it.
-        void MeasureClockThen(System.Action then)
+        // Id of the system AOD window (SystemUI, full screen); -1 if not visible
+        int AodWindowId()
+        {
+            try
+            {
+                var ws = Windows;
+                if (ws == null) return -1;
+                foreach (var w in ws)
+                {
+                    var r = new Rect(); w.GetBoundsInScreen(r);
+                    if (r.Height() < screenH * 9 / 10) continue;
+                    var root = w.Root;
+                    var pkg = root?.PackageName?.ToString();
+                    root?.Recycle();
+                    if (pkg == "com.android.systemui") return w.Id;
+                }
+            }
+            catch (Exception e) { PanelLog.Write("clock: windows: " + e.Message); }
+            return -1;
+        }
+
+        void MeasureClockThen(System.Action then, bool atRefresh = false)
         {
             // A screenshot callback that never comes must not stop the tracking for good
             if (shotBusy && (DateTime.Now - shotStarted).TotalSeconds > 20)
@@ -227,8 +255,39 @@ namespace HaAodPanel.Droid
                 then(); return;
             }
             shotSkips = 0;
+
+            // Android 14+: the AOD window alone, without our panel: no need to clear our frame,
+            // so this also works at the moment of the AOD refresh.
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.UpsideDownCake && DateTime.Now >= windowShotBlockedUntil)
+            {
+                var wid = AodWindowId();
+                if (wid >= 0)
+                {
+                    shotBusy = true;
+                    shotStarted = DateTime.Now;
+                    scanKind = atRefresh ? "refresh" : "minute";
+                    try
+                    {
+                        TakeScreenshotOfWindow(wid, MainExecutor,
+                            new ShotCallback(r => { var moved = OnShot(r); shotBusy = false; if (moved || !atRefresh) then(); },
+                                             code =>
+                                {
+                                    if (!windowShotFailed) PanelLog.Write("clock: window screenshot failed " + code);
+                                    windowShotFailed = true;
+                                    windowShotBlockedUntil = DateTime.Now.AddMinutes(10);   // use the whole screen meanwhile
+                                    shotBusy = false;
+                                    if (!atRefresh) MeasureClockThen(then);
+                                }));
+                        return;
+                    }
+                    catch (Exception e) { PanelLog.Write("clock: window shot: " + e.Message); shotBusy = false; }
+                }
+            }
+            if (atRefresh) return;   // the whole-screen fallback needs a cleared frame: not during the refresh
+
             shotBusy = true;
             shotStarted = DateTime.Now;
+            scanKind = "screen";
             try
             {
                 ClearFrame();
@@ -255,13 +314,14 @@ namespace HaAodPanel.Droid
             surface.Holder.UnlockCanvasAndPost(c);
         }
 
-        void OnShot(AccessibilityService.ScreenshotResult r)
+        // Returns true when the panel was moved
+        bool OnShot(AccessibilityService.ScreenshotResult r)
         {
             try
             {
                 using var hb = r.HardwareBuffer;
                 using var hw = Bitmap.WrapHardwareBuffer(hb, r.ColorSpace);
-                if (hw == null) { PanelLog.Write("clock: no bitmap"); return; }
+                if (hw == null) { PanelLog.Write("clock: no bitmap"); return false; }
                 const int W = 135;
                 int H = Math.Max(1, hw.Height * W / hw.Width);
                 using var small = Bitmap.CreateScaledBitmap(hw, W, H, false);
@@ -306,21 +366,22 @@ namespace HaAodPanel.Droid
                 }
                 if (bandTop >= 0) CloseBand();
                 // Diagnostics to logcat only (aod-shot.bat pulls it), not to the in-app log
-                global::Android.Util.Log.Info("HaAodPanel", $"clock scan: max={maxLum} thr={thr} bands:{bands}");
+                global::Android.Util.Log.Info("HaAodPanel", $"clock scan {scanKind}: max={maxLum} thr={thr} bands:{bands}");
                 int newBottom = bottom < 0 ? -1 : (int)((bottom + 1) * k);
                 if (newBottom < 0)                         // clock not found: keep the last position
                 {
                     if (!clockLost) PanelLog.Write("clock: not found on the screenshot");
                     clockLost = true;
-                    return;
+                    return false;
                 }
                 clockLost = false;
-                if (clockBottom >= 0 && Math.Abs(newBottom - clockBottom) < 20) return;   // One UI jitters the clock by a few px
+                if (clockBottom >= 0 && Math.Abs(newBottom - clockBottom) < 20) return false;   // One UI jitters the clock by a few px
                 clockBottom = newBottom;
                 PanelLog.Write($"clock: bottom={newBottom} panel top={WindowTop} height={WindowHeight}");
                 MoveWindow();
+                return true;
             }
-            catch (Exception e) { PanelLog.Write("clock: " + e.GetType().Name + ": " + e.Message); }
+            catch (Exception e) { PanelLog.Write("clock: " + e.GetType().Name + ": " + e.Message); return false; }
         }
 
         class ShotCallback : Java.Lang.Object, AccessibilityService.ITakeScreenshotCallback

@@ -24,8 +24,11 @@ subscription to the entities the dashboard uses, and a `lovelace_updated` subscr
 edit in the dashboard editor shows up on the phone within a minute.
 
 The One UI clock slowly wanders over the AOD to protect the OLED (hundreds of pixels over a day).
-Once a minute the service takes a screenshot through the accessibility API (`canTakeScreenshot`),
-finds the bottom edge of the clock and moves the panel so it stays 60 px below it.
+At the moment the AOD wakes up to redraw its clock, the service takes a screenshot of the system AOD
+window alone (accessibility API, `takeScreenshotOfWindow`, Android 14+), finds the bottom edge of the
+clock and moves the panel 60 px below it within the same refresh. On Android 11-13 it clears its own
+frame and screenshots the whole screen once a minute instead (up to a minute behind the clock).
+Window text is not read; the window list is only used to find the SystemUI window.
 
 ## Supported cards
 
@@ -119,8 +122,8 @@ effect, so the extra consumption is a fraction of a watt.
 - One UI only: other vendors' AOD may not composite accessibility overlays at all.
 - The clock is found by brightness (the lowest bright band in the upper 60 % of the screen), so an AOD
   wallpaper or a GIF clock can confuse it: turn "stay below the AOD clock" off and set "panel top" by hand.
-- One UI moves the clock by up to a few hundred pixels about every 10 minutes. The panel follows on the
-  next AOD refresh, so for up to a minute after such a jump the clock may sit where the panel was.
+- One UI moves the clock by up to a few hundred pixels about every 10 minutes. On Android 14+ the panel
+  moves in the same refresh; on Android 11-13 the clock may sit where the panel was for up to a minute.
 
 ## License
 
@@ -132,7 +135,8 @@ MIT.
 - 3.1 (2026-12-13): HA AOD Cards support (custom:aod-*): units, decimals, color thresholds, bar thresholds.
 - 3.2 (2026-12-14): the panel follows the wandering One UI clock (accessibility screenshot once a minute).
 - 3.3 (2026-12-15): clock tracking recovers if a screenshot never answers (after a reboot), brightness
-  threshold relative to the AOD brightness; no false "Subscription not found" error after a reconnect.
+  threshold relative to the AOD brightness, the panel moves in the same AOD refresh as the clock
+  (screenshot of the AOD window alone); no false "Subscription not found" error after a reconnect.
 
 ## Support
 

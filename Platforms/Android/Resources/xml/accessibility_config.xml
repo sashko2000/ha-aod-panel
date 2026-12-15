@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No events and no window content. canTakeScreenshot: once a minute the service looks where the
-     system AOD clock is (it wanders to protect the OLED) and keeps the panel below it. -->
+<!-- No events. Window list and screenshots are used only to find the system AOD clock (it wanders to
+     protect the OLED) and keep the panel below it. No window text is read or stored. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/acc_desc"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagDefault"
-    android:canRetrieveWindowContent="false"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
     android:canTakeScreenshot="true"
     android:notificationTimeout="1000" />
